@@ -1,69 +1,47 @@
-import {useCallback, useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo} from "react";
 import {Direction} from "@/Api/Guesses/Types";
 import {Result} from "@/Api/Players/Types";
-import {UpArrowIcon} from "@/Components/svg/UpArrowIcon";
-import {DownArrowIcon} from "@/Components/svg/DownArrowIcon";
-import {SpinnerIcon} from "@/Components/svg/SpinnerIcon";
-import {CheckIcon} from "@/Components/svg/CheckIcon";
-import {CrossIcon} from "@/Components/svg/CrossIcon";
+import {UpArrowIcon} from "@/Components/Svg/UpArrowIcon";
+import {DownArrowIcon} from "@/Components/Svg/DownArrowIcon";
+import {SpinnerIcon} from "@/Components/Svg/SpinnerIcon";
+import {CheckIcon} from "@/Components/Svg/CheckIcon";
+import {CrossIcon} from "@/Components/Svg/CrossIcon";
+import {useGameCard} from "@/Components/GameCard/Hooks/useGameCard";
+
+type LastResult = {
+  lastResult?: { result: Result } | null;
+}
 
 type Props = {
+  playerId?: string;
   price: number | null;
   canGuess: boolean;
-  onGuess: (dir: Direction) => Promise<{ ok: boolean; error?: string }>;
   pendingSinceSec: number; // countdown seconds remaining; 0 if >=60s elapsed or no pending
   pendingActive: boolean; // true when a guess is pending (regardless of countdown)
   resolving?: boolean; // true when resolve API is in-flight
-  lastResult: { result: Result } | null;
   onClearResult: () => void;
-};
+} & LastResult;
 
 export default function GameCard(
   {
     price,
     canGuess,
-    onGuess,
     pendingSinceSec,
     pendingActive,
     resolving,
     lastResult,
     onClearResult,
+    playerId = ''
   }: Props) {
-  const [submitting, setSubmitting] = useState<Direction | null>(null);
-  const disabled = !canGuess || submitting !== null;
+  const {handle, isDisabled, isPending} = useGameCard(canGuess, playerId)
 
   useEffect(() => {
     if (!lastResult) return;
-    const t = setTimeout(onClearResult, 3000);
-    return () => clearTimeout(t);
+
+    const timerId = setTimeout(onClearResult, 3000);
+
+    return () => clearTimeout(timerId);
   }, [lastResult, onClearResult]);
-
-  const handle = useCallback(async (dir: Direction) => {
-    if (disabled) return;
-    setSubmitting(dir);
-    const r = await onGuess(dir);
-    if (!r.ok) {
-      // In a real app, show toast; for now, simple alert
-      alert(r.error || "Failed to submit guess");
-    }
-    setSubmitting(null);
-  }, [disabled, onGuess]);
-
-  // Keyboard shortcut: ArrowUp -> Up, ArrowDown -> Down
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        void handle(Direction.Up);
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        void handle(Direction.Down);
-      }
-    }
-
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [handle]);
 
   const priceText = useMemo(() => {
     if (price == null) return "—";
@@ -81,13 +59,12 @@ export default function GameCard(
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button
           onClick={() => handle(Direction.Up)}
-          disabled={disabled}
+          disabled={isDisabled}
           className="inline-flex items-center justify-center rounded-lg px-4 py-3 text-base font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm disabled:shadow-none"
         >
-          {submitting === Direction.Up ? (
+          {isPending ? (
             <>
               <SpinnerIcon/>
-              <span>Submitting…</span>
             </>
           ) : (
             <>
@@ -98,13 +75,12 @@ export default function GameCard(
         </button>
         <button
           onClick={() => handle(Direction.Down)}
-          disabled={disabled}
+          disabled={isDisabled}
           className="inline-flex items-center justify-center rounded-lg px-4 py-3 text-base font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-rose-500 text-white hover:bg-rose-600 shadow-sm disabled:shadow-none"
         >
-          {submitting === Direction.Down ? (
+          {isPending ? (
             <>
               <SpinnerIcon/>
-              <span>Submitting…</span>
             </>
           ) : (
             <>
@@ -131,27 +107,34 @@ export default function GameCard(
         )}
       </div>
 
-      {lastResult ? (
-        <div
-          className={`mt-4 text-center text-sm font-medium rounded-md px-3 py-2 transition-all ${
-            lastResult.result === Result.Win
-              ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
-              : "bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
-          }`}
-        >
-          {lastResult.result === Result.Win ? (
-            <div className="flex items-center justify-center gap-2">
-              <CheckIcon/>
-              <span>You win! +1 point</span>
-            </div>
-          ) : (
-            <div className="flex items-center justify-center gap-2">
-              <CrossIcon/>
-              <span>You lost! -1 point</span>
-            </div>
-          )}
-        </div>
-      ) : null}
+      <ResultBanner lastResult={lastResult}/>
     </div>
   );
+}
+
+const ResultBanner = ({lastResult}: LastResult) => {
+  if (!lastResult) return null;
+
+  const {result} = lastResult
+  return (
+    <div
+      className={`mt-4 text-center text-sm font-medium rounded-md px-3 py-2 transition-all ${
+        result === Result.Win
+          ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+          : "bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
+      }`}
+    >
+      {result === Result.Win ? (
+        <div className="flex items-center justify-center gap-2">
+          <CheckIcon/>
+          <span>You win! +1 point</span>
+        </div>
+      ) : (
+        <div className="flex items-center justify-center gap-2">
+          <CrossIcon/>
+          <span>You lost! -1 point</span>
+        </div>
+      )}
+    </div>
+  )
 }

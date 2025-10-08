@@ -1,9 +1,5 @@
 import React from 'react';
 
-interface IconProps {
-  className?: string;
-}
-
 export function UpArrowIcon({className = "w-5 h-5"}: IconProps) {
   return (
     <svg className={className} viewBox="0 0 20 20" fill="currentColor">

@@ -1,9 +1,5 @@
 import React from 'react';
 
-interface IconProps {
-  className?: string;
-}
-
 export function SpinnerIcon({className = "w-5 h-5"}: IconProps) {
   return (
     <svg className={`animate-spin ${className}`} viewBox="0 0 24 24" fill="none">

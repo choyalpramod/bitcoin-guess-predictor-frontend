@@ -20,11 +20,12 @@ export const metadata: Metadata = {
 import QueryProvider from "@/Components/Providers/QueryProvider";
 import React from "react";
 
-export default function RootLayout({
-                                     children,
-                                   }: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout(
+  {
+    children,
+  }: Readonly<{
+    children: React.ReactNode;
+  }>) {
   return (
     <html lang="en">
     <body suppressHydrationWarning>

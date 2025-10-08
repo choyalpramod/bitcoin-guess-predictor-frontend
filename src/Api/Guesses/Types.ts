@@ -9,6 +9,7 @@ export type MakeGuessPayload = {
   userId: string;
   direction: Direction;
 };
+
 export type ResolveGuessPayload = {
   userId: string;
   guessId: string;
@@ -17,7 +18,7 @@ export type ResolveGuessPayload = {
 export type LatestGuess = {
   guessId: string;
   direction: Direction;
-  timestamp: number; // ms epoch
+  timestamp: number;
   resolved: boolean;
   result?: Result;
 };

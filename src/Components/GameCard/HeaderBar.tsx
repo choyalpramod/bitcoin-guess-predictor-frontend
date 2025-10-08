@@ -1,8 +1,8 @@
 "use client";
 
 import {LocalStoragePlayerInfo} from "@/Utils/Types";
-import {BitcoinIcon} from "@/Components/svg/BitcoinIcon";
-import {UserIcon} from "@/Components/svg/UserIcon";
+import {BitcoinIcon} from "@/Components/Svg/BitcoinIcon";
+import {UserIcon} from "@/Components/Svg/UserIcon";
 
 type Props = {
   playerInfo: LocalStoragePlayerInfo | null;

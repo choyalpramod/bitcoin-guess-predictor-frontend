@@ -1,9 +1,5 @@
 import React from 'react';
 
-interface IconProps {
-  className?: string;
-}
-
 export function UserIcon({className = "w-4 h-4"}: IconProps) {
   return (
     <svg className={className} viewBox="0 0 20 20" fill="currentColor">

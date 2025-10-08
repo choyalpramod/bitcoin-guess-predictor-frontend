@@ -1,9 +1,5 @@
 import React from 'react';
 
-interface IconProps {
-  className?: string;
-}
-
 export function BitcoinIcon({className = "w-6 h-6 text-orange-500"}: IconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">

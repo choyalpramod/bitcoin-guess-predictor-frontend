@@ -1,7 +1,7 @@
-"use client";
+// "use client";
 
 import React, {useEffect, useRef, useState} from "react";
-import {createPlayer} from "@/Api/Players/Players";
+import {usePostCreatePlayer} from "@/Api/Players/usePlayers";
 import {CreatePlayerPayload} from "@/Api/Players/Types";
 import {setPlayerInfoToLocalStorage} from "@/Utils/Constants";
 
@@ -12,11 +12,19 @@ type Props = {
 
 export default function OnboardingModal({open, onCreated}: Props) {
   const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const {mutate: createPlayerMutation, data: createPlayerData, isError, isPending} = usePostCreatePlayer()
 
   const isValid = name.trim().length >= 3;
+
+  useEffect(() => {
+    if (!createPlayerData?.data) return
+
+    const {playerId, name} = createPlayerData.data
+    setPlayerInfoToLocalStorage({playerId, playerName: name});
+    onCreated({playerId, name: name});
+
+  }, [createPlayerData])
 
   useEffect(() => {
     if (open) {
@@ -25,30 +33,14 @@ export default function OnboardingModal({open, onCreated}: Props) {
     }
   }, [open]);
 
-  async function handleSave() {
-    if (!isValid || saving) return;
-    setSaving(true);
-    setError(null);
-    try {
-      const payload: CreatePlayerPayload = {name: name.trim()}
-      const res = await createPlayer(payload);
-      if (!res.success || !res.data) {
-        setError(res.error ?? "Could not create player. Please try again.");
-        setSaving(false);
-        return;
-      }
-      const {playerId, name: savedName} = res.data;
+  function handleSave() {
+    if (!isValid || isPending) return;
 
-      setPlayerInfoToLocalStorage({playerId, playerName: savedName});
-      onCreated({playerId, name: savedName});
-    } catch (e) {
-      setError("Network error. Please try again.");
-      setSaving(false);
-    }
+    createPlayerMutation({name: name.trim()} as CreatePlayerPayload);
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter" && isValid && !saving) {
+    if (e.key === "Enter" && isValid && !isPending) {
       e.preventDefault();
       void handleSave();
     }
@@ -90,22 +82,22 @@ export default function OnboardingModal({open, onCreated}: Props) {
           <div id="name-help" className="text-xs text-neutral-500">
             Minimum 3 characters
           </div>
-          {error ? (
+          {isError && (
             <div
               id="name-error"
               className="text-xs text-red-600 dark:text-red-400"
               role="alert"
             >
-              {error}
+              Failed to create player
             </div>
-          ) : null}
+          )}
           <button
             type="button"
             onClick={handleSave}
-            disabled={!isValid || saving}
+            disabled={!isValid || isPending}
             className="mt-2 inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700"
           >
-            {saving ? "Saving..." : "Save"}
+            {isPending ? "Saving..." : "Save"}
           </button>
         </div>
       </div>

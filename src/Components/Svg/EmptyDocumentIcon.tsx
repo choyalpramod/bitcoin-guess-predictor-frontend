@@ -1,6 +1,6 @@
 import React from 'react';
 
-export function EmptyDocumentIcon({className = "w-8 h-8 opacity-50"}) {
+export function EmptyDocumentIcon({className = "w-8 h-8 opacity-50"}: IconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor">
       <path
